@@ -138,9 +138,9 @@ resource "yandex_compute_instance" "bastion" {
   }
 
   network_interface {
-    subnet_id          = yandex_vpc_subnet.subnet_a.id
-    nat                = true
-    security_group_ids = [yandex_vpc_security_group.bastion.id]
+    subnet_id = yandex_vpc_subnet.subnet_a.id
+    nat       = true
+    # security_group_ids = [yandex_vpc_security_group.bastion.id]
   }
 
   metadata = {
