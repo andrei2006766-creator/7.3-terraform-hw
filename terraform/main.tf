@@ -44,12 +44,13 @@ resource "yandex_vpc_route_table" "rt" {
 }
 
 # --- Подсети: по одной в каждой зоне ---
+# У подсети бастиона НЕТ route_table_id: бастион выходит в интернет через свой
+# публичный IP (1:1 NAT). NAT-шлюз нужен только подсетям веб-серверов.
 resource "yandex_vpc_subnet" "subnet_a" {
   name           = "hw73-subnet-a"
   zone           = "ru-central1-a"
   network_id     = yandex_vpc_network.net.id
   v4_cidr_blocks = ["10.10.1.0/24"]
-  route_table_id = yandex_vpc_route_table.rt.id
 }
 
 resource "yandex_vpc_subnet" "subnet_d" {
