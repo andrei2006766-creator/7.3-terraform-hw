@@ -159,7 +159,7 @@ resource "yandex_compute_instance" "web" {
   zone        = local.web_zones[count.index]
 
   resources {
-    cores  = 1
+    cores  = 2
     memory = 2
   }
 
