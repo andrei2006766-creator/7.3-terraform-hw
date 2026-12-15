@@ -1,0 +1,54 @@
+---
+# ДЗ 7.3, задание 2: установка nginx на веб-серверы в облаке.
+# Веб-серверы без публичных IP, доступ к ним - через бастион (ProxyCommand в inventory).
+- name: Установка и настройка nginx на веб-серверах
+  hosts: web
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Обновить кэш apt
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Установить nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Убедиться, что nginx запущен и включён в автозагрузку
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Положить свою главную страницу
+      ansible.builtin.copy:
+        dest: /var/www/html/index.nginx-debian.html
+        mode: "0644"
+        content: |
+          <!doctype html>
+          <html lang="ru">
+            <head><meta charset="utf-8"><title>{{ inventory_hostname }}</title></head>
+            <body>
+              <h1>{{ inventory_hostname }}</h1>
+              <p>hostname: {{ ansible_facts['hostname'] }}</p>
+              <p>ip: {{ ansible_facts['default_ipv4']['address'] }}</p>
+              <p>установлено Ansible-плейбуком</p>
+            </body>
+          </html>
+      notify: Перезагрузить nginx
+
+    - name: Проверить, что сайт отвечает кодом 200
+      ansible.builtin.uri:
+        url: http://localhost/
+        status_code: 200
+      retries: 3
+      delay: 2
+
+  handlers:
+    - name: Перезагрузить nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
