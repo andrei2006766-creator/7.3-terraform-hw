@@ -15,19 +15,16 @@ provider "yandex" {
 
 locals {
   ssh_key = file("~/.ssh/id_ed25519.pub")
+
+  # В аккаунте квота 2 ядра на зону, поэтому ВМ разложены по трём зонам:
+  # бастион - ru-central1-a, веб-серверы - ru-central1-d и ru-central1-e.
+  web_zones   = ["ru-central1-d", "ru-central1-e"]
+  web_subnets = [yandex_vpc_subnet.subnet_d.id, yandex_vpc_subnet.subnet_e.id]
 }
 
 # --- Сеть ---
 resource "yandex_vpc_network" "net" {
   name = "hw73-net"
-}
-
-resource "yandex_vpc_subnet" "subnet_a" {
-  name           = "hw73-subnet-a"
-  zone           = "ru-central1-a"
-  network_id     = yandex_vpc_network.net.id
-  v4_cidr_blocks = ["10.10.1.0/24"]
-  route_table_id = yandex_vpc_route_table.rt.id
 }
 
 # --- Выход в интернет для ВМ без публичного IP ---
@@ -44,6 +41,31 @@ resource "yandex_vpc_route_table" "rt" {
     destination_prefix = "0.0.0.0/0"
     gateway_id         = yandex_vpc_gateway.nat.id
   }
+}
+
+# --- Подсети: по одной в каждой зоне ---
+resource "yandex_vpc_subnet" "subnet_a" {
+  name           = "hw73-subnet-a"
+  zone           = "ru-central1-a"
+  network_id     = yandex_vpc_network.net.id
+  v4_cidr_blocks = ["10.10.1.0/24"]
+  route_table_id = yandex_vpc_route_table.rt.id
+}
+
+resource "yandex_vpc_subnet" "subnet_d" {
+  name           = "hw73-subnet-d"
+  zone           = "ru-central1-d"
+  network_id     = yandex_vpc_network.net.id
+  v4_cidr_blocks = ["10.10.2.0/24"]
+  route_table_id = yandex_vpc_route_table.rt.id
+}
+
+resource "yandex_vpc_subnet" "subnet_e" {
+  name           = "hw73-subnet-e"
+  zone           = "ru-central1-e"
+  network_id     = yandex_vpc_network.net.id
+  v4_cidr_blocks = ["10.10.3.0/24"]
+  route_table_id = yandex_vpc_route_table.rt.id
 }
 
 # --- Security groups ---
@@ -70,10 +92,10 @@ resource "yandex_vpc_security_group" "web" {
   network_id = yandex_vpc_network.net.id
 
   ingress {
-    description    = "http"
+    description    = "http from inside the network"
     protocol       = "TCP"
     port           = 80
-    v4_cidr_blocks = ["10.10.1.0/24"]
+    v4_cidr_blocks = ["10.10.0.0/16"]
   }
 
   ingress {
@@ -95,7 +117,7 @@ data "yandex_compute_image" "ubuntu" {
   family = "ubuntu-2204-lts"
 }
 
-# --- Бастион: единственный с публичным IP ---
+# --- Бастион: единственная ВМ с публичным IP ---
 resource "yandex_compute_instance" "bastion" {
   name        = "hw73-bastion"
   platform_id = "standard-v3"
@@ -134,10 +156,10 @@ resource "yandex_compute_instance" "web" {
   count       = 2
   name        = "hw73-web-${count.index + 1}"
   platform_id = "standard-v3"
-  zone        = "ru-central1-a"
+  zone        = local.web_zones[count.index]
 
   resources {
-    cores  = 2
+    cores  = 1
     memory = 2
   }
 
@@ -150,7 +172,7 @@ resource "yandex_compute_instance" "web" {
   }
 
   network_interface {
-    subnet_id          = yandex_vpc_subnet.subnet_a.id
+    subnet_id          = local.web_subnets[count.index]
     nat                = false
     security_group_ids = [yandex_vpc_security_group.web.id]
   }
