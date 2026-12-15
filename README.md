@@ -102,6 +102,8 @@ web-a : ok=7 changed=4 unreachable=0 failed=0
 web-b : ok=7 changed=4 unreachable=0 failed=0
 ```
 
+Повторный запуск плейбука идемпотентен: те же задачи дают `changed=0`, потому что nginx уже установлен и страница совпадает.
+
 ![Успешно отработавший плейбук](img/hw73-ansible-playbook.png)
 
 ### Проверка результата
