@@ -32,7 +32,7 @@ resource "yandex_vpc_subnet" "subnet_a" {
 
 # --- Выход в интернет для ВМ без публичного IP ---
 resource "yandex_vpc_gateway" "nat" {
-  name            = "hw73-nat-gw"
+  name = "hw73-nat-gw"
   shared_egress_gateway {}
 }
 
@@ -52,16 +52,16 @@ resource "yandex_vpc_security_group" "bastion" {
   network_id = yandex_vpc_network.net.id
 
   ingress {
-    description = "ssh from anywhere"
-    protocol    = "TCP"
-    port        = 22
-    cidr_blocks = ["0.0.0.0/0"]
+    description    = "ssh from anywhere"
+    protocol       = "TCP"
+    port           = 22
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
-    description = "all outbound"
-    protocol    = "ANY"
-    cidr_blocks = ["0.0.0.0/0"]
+    description    = "all outbound"
+    protocol       = "ANY"
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
@@ -70,10 +70,10 @@ resource "yandex_vpc_security_group" "web" {
   network_id = yandex_vpc_network.net.id
 
   ingress {
-    description = "http"
-    protocol    = "TCP"
-    port        = 80
-    cidr_blocks = ["10.10.1.0/24"]
+    description    = "http"
+    protocol       = "TCP"
+    port           = 80
+    v4_cidr_blocks = ["10.10.1.0/24"]
   }
 
   ingress {
@@ -84,9 +84,9 @@ resource "yandex_vpc_security_group" "web" {
   }
 
   egress {
-    description = "all outbound"
-    protocol    = "ANY"
-    cidr_blocks = ["0.0.0.0/0"]
+    description    = "all outbound"
+    protocol       = "ANY"
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
